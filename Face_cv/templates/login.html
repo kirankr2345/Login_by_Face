@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: Arial, sans-serif;
+        }
+
+        .register-container {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            max-width: 400px;
+            width: 100%;
+        }
+
+        #register-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        input[type="text"] {
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .camare-caontainer {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+        }
+
+        #video {
+            width: 100%;
+            max-width: 300px;
+            height: auto;
+            border-radius: 5px;
+            background: #000;
+        }
+
+        #capture-button {
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        #capture-button:hover {
+            background: #764ba2;
+        }
+
+        #canvas {
+            width: 100%;
+            max-width: 300px;
+            border-radius: 5px;
+            background: #f0f0f0;
+        }
+    </style>
+</head>
+<body>
+    <div class="register-container">
+        <form id="register-form" method="post">
+            {% csrf_token %}
+            <input type="text" placeholder="username" name="username" required>
+
+            <div class="camare-caontainer">
+                <video id="video" autoplay width="100%" height="auto"></video>
+                <button type="button" id="capture-button">Capture</button>
+                <canvas id="canvas" height="200" width="300"></canvas>
+            </div>
+            <button type="submit">Register</button>
+        </form>
+        <div id="message">fsdgsdf</div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video')
+        const canvas = document.getElementById('canvas')
+        const captureButton =  document.getElementById('capture-button')
+        const registreForm = document.getElementById('register-form')
+        const messageDiv = document.getElementById('message')
+
+        let capturedImage = null
+        
+        navigator.mediaDevices.getUserMedia({video:true})
+        .then((stream) => {
+            video.srcObject = stream
+        }).catch((err) => {
+            console.log('error occured pls open the camera');
+        })
+        captureButton.addEventListener('click', () => {
+            if (!video.srcObject) {
+                messageDiv.innerHTML = "Please allow access to your camera"
+                return
+            }
+            const context = canvas.getContext('2d')
+            context.drawImage(video, 0, 0, canvas.width, canvas.height)
+            capturedImage = canvas.toDataURL('image/jpeg')
+            messageDiv.innerHTML = 'Face captured successfully'
+        })
+
+
+
+        registreForm.addEventListener('submit', (e) => {
+            e.preventDefault()
+            
+            if (!capturedImage) {
+                messageDiv.innerHTML = 'Please capture a face image first'
+                return
+            }
+            
+            const username = document.querySelector('input[name="username"]').value
+            if (!username) {
+                messageDiv.innerHTML = 'Please enter a username'
+                return
+            }
+            
+            const formData = new FormData()
+            formData.append('username', username)
+            formData.append('face_image', capturedImage)
+            
+            console.log('Sending data - Username:', username)
+            console.log('Sending data - Image data length:', capturedImage.length)
+            
+            fetch(window.location.href, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('Response:', data)
+                messageDiv.innerHTML = data.message
+                if (data.status === 'success') {
+                    registreForm.reset()
+                    capturedImage = null
+                }
+            })
+            .catch(error => {
+                console.error('Fetch error:', error)
+                messageDiv.innerHTML = 'Error: ' + error
+            })
+        })
+
+    </script>
+</body>
+
+</html>
